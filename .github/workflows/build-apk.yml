@@ -24,15 +24,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # GitHub's ubuntu-latest runner already has Android command-line tools.
-      # Do not use android-actions/setup-android here: its legacy "tools"
-      # package request can fail because that SDK package is no longer available.
-      - name: Accept Android SDK licences and install required packages
+      - name: Install required Android SDK packages
         run: |
-          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
-          fi
+          SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
           echo "Using sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_SDK_ROOT" --licenses
           "$SDKMANAGER" --sdk_root="$ANDROID_SDK_ROOT" --install \
@@ -40,9 +34,11 @@ jobs:
             "build-tools;32.0.0" \
             "platform-tools"
 
-      - name: Verify Rewind long-press trigger
+      - name: Change long-press trigger from OK to Rewind
         run: |
           FILE="app/src/main/java/com/example/volumecontrolservice/AccessibilityService.java"
+          test -f "$FILE"
+          sed -i 's/KEYCODE_DPAD_CENTER/KEYCODE_MEDIA_REWIND/g' "$FILE"
           grep -q 'KEYCODE_MEDIA_REWIND' "$FILE"
           if grep -q 'KEYCODE_DPAD_CENTER' "$FILE"; then
             echo "Unexpected OK-button trigger remains in source"
